@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lakes Low Ride</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Rubik:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* VOICE: laid-back, lowrider-night, but a real build sheet. IDEA: a cruise sheet taped to the dash — song roll up top, commands below.
+   PICTURE: the whole song as a 9-lane note roll with a moving playhead. COLOUR: plum night, candy teal, gold. TYPE: Pirata One title, Rubik body, JetBrains Mono commands.
+   LAYOUT: one column, roll first, then where-to-build, steps, tuning sheets. */
+:root{color-scheme:light dark;--bg:light-dark(#f4effa,#170d2a);--panel:light-dark(#fff,#21153a);--line:light-dark(#ddd1ec,#3a2a5c);--ink:light-dark(#1d1133,#efe8fb);--mut:light-dark(#5f507a,#a99cc4);--teal:light-dark(#0f8f84,#35d6c6);--gold:light-dark(#a86c00,#ffc145);--code:light-dark(#efe7fa,#120a22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,52px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h2{font:800 clamp(22px,3vw,30px)/1.15 Rubik,sans-serif;margin:0 0 6px;text-wrap:balance}
+p{max-width:70ch}.mut{color:var(--mut)}
+button{font:600 16px Rubik,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--teal);border-color:var(--teal);color:#08201e}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(180deg,#2a1450,#170d2a 70%);color:#f3ecff}
+.hero h1{font:400 clamp(44px,7vw,76px)/1 "Pirata One",serif;margin:0;color:#ffc145;text-shadow:0 3px 0 #6b2a8a}
+.hero p{color:#cfc3ea;margin:8px 0 16px}
+.fig{position:relative;height:clamp(230px,34vw,330px);border-radius:14px;background:#0f0820;border:1px solid #3a2a5c;overflow:hidden}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.ctl .t{font:700 15px "JetBrains Mono",monospace;color:#ffc145}
+.hero button{background:#2a1c48;border-color:#4b3876;color:#f3ecff}.hero button.go{background:#35d6c6;border-color:#35d6c6;color:#08201e}
+</style>
+<header class="band hero">
+  <h1>Twin Lakes Low Ride</h1>
+  <p>An original G-funk groove for Bedrock note blocks: a high whining lead, Rhodes-style keys, a rolling bass line and a laid-back beat. Nine instrument rows, 20 bars, all built with commands.</p>
+  <div class="fig"><canvas id="roll" aria-label="The whole song as nine lanes of notes"></canvas></div>
+  <div class="ctl">
+    <button class="go" id="playMc">▶ Play, Minecraft speed (75)</button>
+    <button id="playDaw">▶ DAW speed (92)</button>
+    <button id="stop">■ Stop</button>
+    <span class="t" id="pos">bar 1</span>
+  </div>
+</header>
+
+<style>
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section class="band">
+  <h2>The nine rows</h2>
+  <p class="mut">Row 1 is on your left as you face down the song. There's an air gap between rows, so a note block can't set off the one next to it.</p>
+  <table class="stack"><thead><tr><th>Row</th><th>Part</th><th>Block under the note block</th><th>Sound</th><th>Notes to tune</th></tr></thead><tbody id="rows"></tbody></table>
+</section>
+
+<style>
+.where{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;max-width:760px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input,select{font:600 16px "JetBrains Mono",monospace;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink)}
+.chk input{min-height:0;width:22px;height:22px}
+</style>
+<section class="band" style="background:var(--panel)">
+  <h2>Where it goes</h2>
+  <p class="mut">Pick flat open ground about 650 blocks long and 17 wide. Stand where the song should start, face the way it should run, and copy the Position numbers from Show Coordinates. The first lead note block goes right where you're standing.</p>
+  <div class="where">
+    <label>X<input id="x" type="number" inputmode="numeric" value="0"></label>
+    <label>Y (your feet)<input id="y" type="number" inputmode="numeric" value="64"></label>
+    <label>Z<input id="z" type="number" inputmode="numeric" value="0"></label>
+    <label>Song runs toward<select id="dir"><option>east</option><option>south</option><option>west</option><option>north</option></select></label>
+  </div>
+  <label class="chk"><input id="flip" type="checkbox"> Flip the repeaters (only if the check in step 1 shows them pointing back at you)</label>
+</section>
+
+<style>
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:start}
+.st.done{opacity:.5}
+.st .n{font:700 15px "JetBrains Mono",monospace;color:var(--gold);padding-top:3px}
+.st code{display:block;font:500 15px/1.45 "JetBrains Mono",monospace;background:var(--code);padding:8px 10px;border-radius:8px;overflow-wrap:anywhere}
+.st .w{font-size:14px;color:var(--mut);margin-top:4px}
+.st .b{display:grid;gap:6px}.st .b button{min-height:40px;padding:0 12px;font-size:14px}
+.note{border-left:4px solid var(--teal);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0;max-width:80ch}
+.note.warn{border-color:var(--gold)}
+h3{font:800 19px Rubik,sans-serif;margin:26px 0 8px}
+.big{position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;flex-direction:column;gap:18px;padding:max(4vw,16px);justify-content:center}
+.big[hidden]{display:none}
+.big .k{font:700 18px "JetBrains Mono",monospace;color:var(--gold)}
+.big code{font:700 clamp(20px,3.4vw,40px)/1.35 "JetBrains Mono",monospace;overflow-wrap:anywhere;background:var(--code);padding:18px;border-radius:14px}
+.big .row{display:flex;gap:12px;flex-wrap:wrap}
+</style>
+<section class="band">
+  <h2>Build it</h2>
+  <p class="mut">About 30 commands build the whole thing. Nothing gets typed row by row: you place one row's first block, copy it across to all nine rows, then double the line six times. Tick each command off as you go; ticks are saved in this browser.</p>
+  <button id="bigOpen">One command at a time, big text</button>
+  <div id="phases"></div>
+</section>
+
+<style>
+.sheet{overflow-x:auto;margin:8px 0 18px}
+.sheet table{min-width:720px;font:600 14px "JetBrains Mono",monospace}
+.sheet td,.sheet th{padding:5px 4px;text-align:center;border:1px solid var(--line)}
+.sheet th.r,.sheet td.r{text-align:left;font-family:Rubik,sans-serif;white-space:nowrap;padding:5px 8px}
+.sheet td.hit{background:var(--code)}
+.sheet td.beat{border-left:2px solid var(--mut)}
+</style>
+<section class="band" style="background:var(--panel)">
+  <h2>Tuning sheets</h2>
+  <p class="mut">Each bar is 16 note blocks in a row. A number means break the wool cap on that note block and tap it that many times. A dot means a drum: just break the cap. Blank means leave the wool on, which keeps it silent. Every tap raises the note one half-step; the tap after 24 wraps back to 0.</p>
+  <div id="sheets"></div>
+</section>
+
+<section class="band">
+  <h2>Good to know</h2>
+  <div class="note"><b>Why 75 BPM and not Snoop speed.</b> Redstone runs in 0.1-second ticks. One tap on a repeater (2 ticks) makes each note block a 16th note at 75 BPM. One tick would be 150 BPM. So the Minecraft version plays a bit slower and lazier than the DAW file, which is set to 92 BPM.</div>
+  <div class="note"><b>Held notes.</b> A note block only pings once. Where the lead holds a note, it's tapped again every other step, which sounds like a long note. The low-buzz row only plays the start of each note, so it stays punchy.</div>
+  <div class="note"><b>Playing it.</b> Flip the lever on the gold block. The music moves at 10 blocks a second, about normal creative flying speed (not sprint-flying), so fly alongside to hear it. To play it again, flip the lever off, wait a few seconds, then on.</div>
+  <div class="note warn"><b>Two things that can break it.</b> Sand falls if there's no ground under it, so build on solid flat ground. And keep the lever off while you're copying sections.</div>
+  <div class="note"><b>DAW file.</b> The .mid file I sent in the chat has 5 tracks: lead high, lead low, keys, bass and drums, all General MIDI, so it opens in Cakewalk or the Studio with sounds already assigned.</div>
+</section>
+
+<div class="big" id="big" hidden role="dialog" aria-label="One command at a time">
+  <div class="k" id="bigK"></div>
+  <code id="bigC"></code>
+  <div class="mut" id="bigW"></div>
+  <div class="row"><button id="bigBack">◀ Back</button><button class="go" id="bigNext">Done, next ▶</button><button id="bigCopy">Copy</button><button id="bigClose">Close</button></div>
+</div>
+
+<script>/*CORE*/</script>
+<script>
+{
+const R = NB.ROWS, SONG = NB.ARR.map(s => NB[s]), STEPS = SONG.length * 64;
+const store = { get(k, d) { try { const v = localStorage.getItem('lowride:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('lowride:' + k, JSON.stringify(v)); } catch (e) {} } };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// rows table
+const counts = R.map(r => ['A', 'B'].reduce((t, s) => t + NB[s].mc[r.id].filter(n => n != null).length, 0));
+document.getElementById('rows').innerHTML = R.map((r, i) => `<tr><td data-l="Row">${i + 1}</td><td data-l="Part"><span class="sw" style="background:${r.color}"></span>${esc(r.name)}</td><td data-l="Block under">${esc(r.blockName)}</td><td data-l="Sound">${esc(r.inst)}</td><td data-l="To tune">${r.drum ? 'none, just uncap' : counts[i]}</td></tr>`).join('');
+
+// roll
+const cv = document.getElementById('roll');
+let head = -1;
+function draw() {
+  const W = cv.clientWidth, H = cv.clientHeight, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const top = 22, lh = (H - top - 6) / R.length, sw = W / STEPS;
+  g.fillStyle = '#0f0820'; g.fillRect(0, 0, W, H);
+  NB.ARR.forEach((s, i) => {
+    const x = i * 64 * sw;
+    g.fillStyle = s === 'B' ? 'rgba(53,214,198,.08)' : 'rgba(255,255,255,.02)'; g.fillRect(x, 0, 64 * sw, H);
+    g.fillStyle = '#a99cc4'; g.font = '600 12px Rubik,sans-serif';
+    g.fillText((s === 'B' ? 'Hook' : 'Groove') + (W > 520 ? ', bars ' + (i * 4 + 1) + '-' + (i * 4 + 4) : ''), x + 6, 15);
+    g.fillStyle = '#3a2a5c'; g.fillRect(x, 0, 1, H);
+  });
+  R.forEach((r, ri) => {
+    g.fillStyle = r.color;
+    SONG.forEach((sec, si) => sec.mc[r.id].forEach((n, s) => {
+      if (n == null) return;
+      const k = r.drum ? .5 : NB.clicks(r, n) / 24;
+      g.fillRect((si * 64 + s) * sw, top + ri * lh + (lh - 3) * (1 - k) * .8, Math.max(sw * .8, 1.5), Math.max(lh * .22, 2));
+    }));
+  });
+  if (head >= 0) { g.fillStyle = '#ffc145'; g.fillRect(head * sw, 0, 2, H); }
+}
+const ro = new ResizeObserver(draw); ro.observe(cv);
+
+// audio preview: rough stand-ins for the note block sounds
+let ac = null, timer = null, nextT = 0, step = 0, spd = 0, noise = null;
+function voice(r, n, t) {
+  const o = ac.createOscillator(), gn = ac.createGain(); let dec = .3, vol = .18;
+  const f = 440 * Math.pow(2, (n - 69) / 12);
+  if (r.id === 'kick') { o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(40, t + .15); dec = .2; vol = .5; }
+  else if (r.drum) {
+    const s = ac.createBufferSource(), bp = ac.createBiquadFilter(); s.buffer = noise;
+    bp.type = r.id === 'hat' ? 'highpass' : 'bandpass'; bp.frequency.value = r.id === 'hat' ? 7000 : 1800;
+    s.connect(bp); bp.connect(gn); gn.connect(ac.destination);
+    gn.gain.setValueAtTime(r.id === 'hat' ? .08 : .22, t); gn.gain.exponentialRampToValueAtTime(.001, t + (r.id === 'hat' ? .05 : .15));
+    s.start(t); s.stop(t + .2); return;
+  } else {
+    o.type = { lead: 'sine', lead2: 'square', bass: 'triangle' }[r.id] || 'triangle'; o.frequency.value = f;
+    if (r.id === 'lead2') vol = .05; if (r.id === 'bass') { vol = .35; dec = .35; } if (r.id[0] === 'k') { vol = .09; dec = .6; } if (r.id === 'lead') { vol = .16; dec = .45; }
+  }
+  o.connect(gn); gn.connect(ac.destination);
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + dec);
+  o.start(t); o.stop(t + dec + .02);
+}
+function tick() {
+  const dt = 60 / spd / 4;
+  while (nextT < ac.currentTime + .12) {
+    if (step >= STEPS) { stop(); return; }
+    const si = Math.floor(step / 64), s = step % 64, here = step;
+    R.forEach(r => { const n = SONG[si].mc[r.id][s]; if (n != null) voice(r, n, nextT); });
+    setTimeout(() => { head = here; draw(); document.getElementById('pos').textContent = 'bar ' + (Math.floor(here / 16) + 1); }, Math.max(0, (nextT - ac.currentTime) * 1000));
+    nextT += dt; step++;
+  }
+}
+function play(bpm) {
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noise = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    ac.resume();
+  } catch (e) { document.getElementById('pos').textContent = 'no sound in this browser'; return; }
+  clearInterval(timer); spd = bpm; step = 0; nextT = ac.currentTime + .05; timer = setInterval(tick, 25);
+}
+function stop() { clearInterval(timer); timer = null; head = -1; draw(); }
+document.getElementById('playMc').onclick = () => play(NB.MC_BPM);
+document.getElementById('playDaw').onclick = () => play(NB.DAW_BPM);
+document.getElementById('stop').onclick = stop;
+
+// commands
+const ids = ['x', 'y', 'z', 'dir', 'flip'];
+const saved = store.get('where', null);
+if (saved) ids.forEach(k => { const el = document.getElementById(k); if (k === 'flip') el.checked = !!saved[k]; else if (saved[k] != null) el.value = saved[k]; });
+let list = [], done = store.get('done', {}), bi = 0;
+const PH = {
+  1: ['1. Build the skeleton (bars 1-4)', 'Run these in order. When you are done: nine rows of note blocks with an instrument block under each, repeaters between them, and wool on top.'],
+  2: ['2. Tune bars 1-4', 'Use the first tuning sheet below. Leave the two lead rows capped for now.'],
+  3: ['3. Copy into bars 5-8 and add the lead', 'The copy brings your tuning with it. Then tune just the two lead rows in bars 5-8 with the hook sheet.'],
+  4: ['4. Lay out the whole song', 'Groove, hook, groove, hook, hook. Two copies and it is 20 bars long.'],
+  5: ['5. Play it', 'Put a lever on the gold block at the start, flip it, and fly along beside the song.']
+};
+function where() { return { x: +document.getElementById('x').value || 0, y: +document.getElementById('y').value || 0, z: +document.getElementById('z').value || 0, dir: document.getElementById('dir').value, flip: document.getElementById('flip').checked }; }
+function key(c) { return c.phase + ':' + c.what; }
+function render() {
+  const w = where(); store.set('where', w);
+  const all = NB.commands(w);
+  list = all.filter(c => c.cmd !== 'CHECK');
+  let n = 0, html = '';
+  [1, 2, 3, 4, 5].forEach(p => {
+    html += `<h3>${esc(PH[p][0])}</h3><p class="mut">${esc(PH[p][1])}</p><ol class="steps">`;
+    all.filter(c => c.phase === p).forEach(c => {
+      if (c.cmd === 'CHECK') { html += `<li class="note warn"><b>Check before copying:</b> look at the one repeater by the first note block. Its arrow should point away from the start, down the song, and its front torch should sit one notch back (one tap). If the arrow points back at the start, tick "Flip the repeaters" above, break it, and run the first-repeater command again. Fix it now: every copy after this one copies this repeater.</li>`; return; }
+      n++; const k = key(c), i = list.indexOf(c);
+      html += `<li class="st${done[k] ? ' done' : ''}"><span class="n">${n}</span><div><code>${esc(c.cmd)}</code><div class="w">${esc(c.what)}</div></div><div class="b"><button data-copy="${i}">Copy</button><button data-done="${esc(k)}">${done[k] ? 'Undo' : 'Done'}</button></div></li>`;
+    });
+    html += '</ol>';
+    if (p === 2) html += `<div class="note">Tuning sheet: <a href="#sheet-A">bars 1-4, all rows except the lead</a>.</div>`;
+    if (p === 3) html += `<div class="note">Tuning sheet: <a href="#sheet-B">bars 5-8, lead rows only</a>.</div>`;
+    if (p === 5) html += `<div class="note">The lever goes on top of the gold block, on the floor at the start of the middle row (row 5). It powers the wire that starts all nine rows at the same moment.</div>`;
+  });
+  document.getElementById('phases').innerHTML = html;
+}
+document.getElementById('phases').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.copy != null) copy(list[+b.dataset.copy].cmd, b);
+  if (b.dataset.done != null) { const k = b.dataset.done; done[k] = !done[k]; store.set('done', done); render(); }
+});
+function copy(t, b) {
+  const old = b.textContent;
+  navigator.clipboard.writeText(t).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select it'; });
+  setTimeout(() => { b.textContent = old; }, 1400);
+}
+ids.forEach(k => document.getElementById(k).addEventListener('input', render));
+
+// one-at-a-time view
+const big = document.getElementById('big');
+function showBig() {
+  const c = list[bi]; if (!c) return;
+  document.getElementById('bigK').textContent = 'Command ' + (bi + 1) + ' of ' + list.length + (done[key(c)] ? ' (done)' : '');
+  document.getElementById('bigC').textContent = c.cmd;
+  document.getElementById('bigW').textContent = c.what + (bi === 3 ? '. Then do the repeater check before going on.' : '');
+}
+document.getElementById('bigOpen').onclick = () => { bi = Math.max(0, list.findIndex(c => !done[key(c)])); big.hidden = false; showBig(); };
+document.getElementById('bigClose').onclick = () => { big.hidden = true; render(); };
+document.getElementById('bigBack').onclick = () => { bi = Math.max(0, bi - 1); showBig(); };
+document.getElementById('bigNext').onclick = () => { done[key(list[bi])] = true; store.set('done', done); if (bi < list.length - 1) bi++; showBig(); };
+document.getElementById('bigCopy').onclick = e => copy(list[bi].cmd, e.target);
+document.addEventListener('keydown', e => { if (big.hidden) return; if (e.key === 'ArrowRight') document.getElementById('bigNext').click(); if (e.key === 'ArrowLeft') document.getElementById('bigBack').click(); if (e.key === 'Escape') document.getElementById('bigClose').click(); });
+
+// tuning sheets
+function sheet(sec, rows, bar0, title, id) {
+  let h = `<h3 id="sheet-${id}">${esc(title)}</h3><div class="sheet"><table><thead><tr><th class="r">Row</th>`;
+  for (let s = 0; s < 16; s++) h += `<th class="${s % 4 ? '' : 'beat'}">${s + 1}</th>`;
+  h += '</tr></thead><tbody>';
+  for (let b = 0; b < 4; b++) {
+    h += `<tr><th class="r" colspan="17" style="text-align:left">Bar ${bar0 + b}</th></tr>`;
+    rows.forEach(r => {
+      h += `<tr><td class="r"><span class="sw" style="background:${r.color}"></span>${R.indexOf(r) + 1}. ${esc(r.name)}</td>`;
+      for (let s = 0; s < 16; s++) {
+        const n = NB[sec].mc[r.id][b * 16 + s], cls = (s % 4 ? '' : 'beat') + (n != null ? ' hit' : '');
+        h += `<td class="${cls}" title="${n != null && !r.drum ? NB.name(n) : ''}">${n == null ? '' : r.drum ? '•' : NB.clicks(r, n)}</td>`;
+      }
+      h += '</tr>';
+    });
+  }
+  return h + '</tbody></table></div>';
+}
+document.getElementById('sheets').innerHTML =
+  sheet('A', R.filter(r => r.id.indexOf('lead')), 1, 'Bars 1-4: groove (all rows except the lead)', 'A') +
+  sheet('B', R.filter(r => !r.id.indexOf('lead')), 5, 'Bars 5-8: hook (lead rows only; the rest came with the copy)', 'B');
+
+render();
+}
+</script>
+</body>
+</html>
