@@ -20,6 +20,15 @@ Every build gets the same tools: a 3D view, a layer grid with blueprint dimensio
 **TV build mode** (one row at a time, full screen, Done / Back / Skip), block counts, and, once you enter the
 starting block's game coordinates, a ready **/fill command** for every run of blocks.
 
+## On the TV, with a controller (Dec 2026)
+
+On the TV it lives in the **StudioView** app: **More ▸ → Minecraft build planner** (a copy served from the
+Rhythm Shop site, `public/mc/index.html` there). It opens on a list of builds; pick one and it goes straight into
+TV build mode: **✕** done / next row, **□ or ▲** back a row, **△ or ▼** skip, **L1 / R1** layer down / up,
+**○** back to the list. Builds made in the Rhythm Shop copy on the phone show on the TV (saved on that server).
+Any browser with a controller connected works the same way, and `?tv=1` on the address gives the TV layout.
+After editing `index.html` here, copy it to Rhythm-Maker's `public/mc/index.html` and republish the artifact.
+
 ---
 
 ## Kit builds: the manual

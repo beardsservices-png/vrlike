@@ -139,12 +139,23 @@ th.num{text-align:right}
 .tvbtns{display:flex;gap:12px;flex-wrap:wrap}
 .tvbtns button{font-size:clamp(18px,2.2vw,26px);padding:14px 24px}
 .tvprog{font-family:var(--mono);color:var(--muted)}
+@media (max-height:620px){.tv{gap:10px}.tvruns li{padding:6px 12px}.tvbtns button{padding:8px 18px}.tvbottom{margin-top:0}}
 .fl{position:fixed;z-index:40;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));
   display:flex;align-items:center;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 .fl button{width:48px;height:48px;border-radius:50%;font-size:22px;font-weight:700;padding:0;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
 .fl .fn{font-family:var(--mono);font-weight:600;font-size:15px;min-width:5.5ch;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1}
 .fl .fn small{display:block;font-size:10px;color:var(--muted);font-weight:400}
 details.counts summary{cursor:pointer;font-family:var(--display);font-size:22px}
+.tvpad{font-family:var(--mono);font-size:clamp(14px,1.6vw,20px);color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 22px}
+.tvpad b{color:var(--accent)}
+.tvpick{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:flex;flex-direction:column;gap:16px;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+.tvpick h2{font-size:clamp(24px,3vw,36px)}
+.tvplist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.tvplist button{font-size:clamp(17px,2vw,24px);padding:16px 18px;text-align:left;border-width:2px}
+.tvplist button small{display:block;font-size:.65em;color:var(--muted);margin-top:4px}
+.tvplist button:focus{outline:4px solid var(--accent);outline-offset:3px;background:var(--panel)}
+.tvpmsg{font-family:var(--mono);font-size:clamp(15px,1.8vw,22px);color:var(--muted);min-height:1.5em}
 .kshelf .bcard{width:104px}
 .kshelf .bcard .th{background-size:contain}
 .ksteps{margin:0;padding-left:22px;font-size:14px;display:grid;gap:2px}
@@ -359,10 +370,18 @@ details.kd summary{cursor:pointer;font-weight:600}
   </div>
   <div class="tvstrip"><canvas id="tvrow"></canvas></div>
   <ol class="tvruns" id="tvruns"></ol>
+  <div class="tvpad" id="tvpad" hidden><span><b>✕</b> Done, next row</span><span><b>□</b> or <b>▲</b> back a row</span><span><b>△</b> or <b>▼</b> skip ahead</span><span><b>L1 / R1</b> layer down / up</span><span><b>○</b> leave</span></div>
   <div class="tvbottom">
     <canvas id="tvmap"></canvas>
     <div class="tvbtns"><button id="tvback">◀ Back</button><button id="tvskip">Skip</button><button id="tvnext" class="primary">Done, next row ▶</button></div>
   </div>
+</div>
+
+<div class="tvpick" id="tvpick" hidden role="dialog" aria-label="Pick a build">
+  <h2>Pick a build</h2>
+  <div class="tvplist" id="tvplist"></div>
+  <div class="tvpmsg" id="tvpmsg" role="status"></div>
+  <div class="tvpad"><span><b>D-pad</b> pick</span><span><b>✕</b> build it, row by row</span><span><b>○</b> back</span></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -1095,6 +1114,7 @@ $('ghost').onchange=update3d;$('below').onchange=drawGrid;
 $('hollow').onchange=()=>{store.set('tacoma4-hollow',$('hollow').checked);assignCodes();renderMats();setL(L);};
 $('isdone').onchange=e=>{done=done.filter(i=>i!==L);if(e.target.checked)done.push(L);store.set('done-'+buildKey(),done);renderLayers();};
 document.addEventListener('keydown',e=>{
+  if(!$('tvpick').hidden)return;
   if(!$('tv').hidden){if(e.key==='ArrowRight'||e.key==='Enter'){e.preventDefault();tvStep(1,true);}else if(e.key==='ArrowLeft'){e.preventDefault();tvStep(-1,false);}else if(e.key==='Escape')tvClose();return;}
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();setL(L+1);}if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();setL(L-1);}});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawGrid();if(!$('tv').hidden)tvDraw();});
@@ -1109,7 +1129,7 @@ function tvOpen(){
   const start=tvRows.findIndex(([j,k])=>!rowsDone.has(j+':'+k));
   tvI=Math.max(0,start);$('tv').hidden=false;$('fl').hidden=true;document.body.style.overflow='hidden';
   try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(e){}
-  tvDraw();$('tvnext').focus();
+  tvDraw();$('tvnext').focus({preventScroll:true});$('tv').scrollTop=0;
 }
 function tvClose(){$('tv').hidden=true;$('fl').hidden=false;document.body.style.overflow='';
   try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
@@ -1142,7 +1162,7 @@ function tvDraw(){
   $('tvruns').innerHTML=runs.map((r,q)=>{const bl=CAT[r.v],len=r.e-r.s+1,xyz=runXYZ(j,k,r.s,r.e);const g=q?r.s-runs[q-1].e-1:0;
     return (g>0?`<li class="tvgap">↔ gap of <b>${g}</b> empty block${g>1?'s':''}</li>`:'')+`<li><i style="background:${bl.c}"></i><span class="ct">${r.s===r.e?'col '+(r.s+1):'cols '+(r.s+1)+'–'+(r.e+1)}</span><span><b>${len}</b> × ${bl.name}</span>${xyz?(CAT[r.v].hand?`<span class="xyz">${xyz} · place by hand</span>`:`<span class="xyz">${fillCmd(j,k,r)}</span><button class="copy tvbtn" data-t="${fillCmd(j,k,r)}">Copy</button>`):''}</li>`;}).join('');
   // layer map
-  const mc=$('tvmap'),m=mc.getContext('2d'),ms=Math.max(2,Math.min(8,Math.floor(Math.min(520,window.innerWidth-40)/X))),MW=X*ms,MH=Z*ms;
+  const mc=$('tvmap'),m=mc.getContext('2d'),ms=Math.max(2,Math.min(8,Math.floor(Math.min(520,window.innerWidth-40)/X),Math.floor(window.innerHeight*0.3/Z))),MW=X*ms,MH=Z*ms;
   mc.width=MW*dpr;mc.height=MH*dpr;mc.style.width=MW+'px';mc.style.height=MH+'px';m.setTransform(dpr,0,0,dpr,0,0);
   m.fillStyle=css('--panel');m.fillRect(0,0,MW,MH);
   for(let kk=0;kk<Z;kk++){const dn=rowsDone.has(j+':'+kk);for(let i=0;i<X;i++){const n=id(i,j,kk),v=vox[n];if(v&&keep(n)){m.globalAlpha=dn?.35:1;m.fillStyle=CAT[v].c;m.fillRect(i*ms,kk*ms,ms,ms);}}}
@@ -1153,7 +1173,7 @@ function tvDraw(){
 document.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const t=b.dataset.t;
   const ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);};
   try{navigator.clipboard.writeText(t).then(ok,()=>{b.textContent='Type it in';});}catch(err){b.textContent='Type it in';}});
-$('tvopen').onclick=tvOpen;$('tvexit').onclick=tvClose;
+$('tvopen').onclick=tvOpen;$('tvexit').onclick=()=>{tvClose();if(PADTV)showPick();};
 $('tvnext').onclick=()=>tvStep(1,true);$('tvback').onclick=()=>tvStep(-1,false);$('tvskip').onclick=()=>tvStep(1,false);
 
 // ---------- library ----------
@@ -1207,6 +1227,7 @@ function afterLoad(){
   meas=[];showMeas();
   assignCodes();done=store.get('done-'+buildKey(),[]);rowsDone=new Set(store.get('rows-'+buildKey(),[]));
   $('slider').max=Y;CS=0;buildMeshes();renderMats();setDesc();renderShelf();loadAnchor();setL(cur.kind==='kit'?1:Y);
+  if(wantTv){wantTv=false;setTimeout(()=>{$('tvpick').hidden=true;$('tvpmsg').textContent='';tvOpen();if($('tv').hidden){$('tvpmsg').textContent='That build has nothing to place yet.';showPick();}},30);}
 }
 function openTacoma(lx,wz,hy){
   $('sizeinfo').textContent='Building…';
@@ -1614,10 +1635,71 @@ $('inch2').onclick=()=>setSize(102,36,41);
 $('detail').checked=store.get('tacoma-detail',true);
 $('detail').onchange=()=>{store.set('tacoma-detail',$('detail').checked);if(cur&&cur.kind==='tacoma')openTacoma(+$('sL').value,+$('sW').value,+$('sH').value);};
 
+// ---------- controller: a DualShock or any gamepad, the StudioView TV app, the TV remote ----------
+// On the TV (?tv=1, or inside the StudioView app) the page opens on a list of builds; pick one and it goes
+// straight into TV build mode, worked with the controller. Anywhere else a controller works the same way.
+const PADTV=/[?&]tv=1\b/.test(location.search)||!!window.StudioViewApp;
+let wantTv=false;
+function pickItems(){return[['tacoma','Lifted Tacoma','Your truck'],...Object.keys(BUILTIN).map(k=>[k,BUILTIN[k].name,'Example']),
+  ...lib.map(b=>[b.id,b.name,b.kind==='kit'?'Kit build':b.kind==='model'?'3D file':'Picture'])];}
+function showPick(){
+  $('tvplist').innerHTML=pickItems().map(([bid,name,kind])=>`<button data-bid="${bid}">${name.replace(/[<>&"]/g,'')}<small>${kind}</small></button>`).join('');
+  $('tvpick').hidden=false;$('fl').hidden=true;
+  const btns=[...$('tvplist').querySelectorAll('button')];btns.forEach(b=>b.onclick=()=>pickOpen(b.dataset.bid));
+  (btns.find(b=>cur&&b.dataset.bid===cur.id)||btns[0]).focus();}
+function pickOpen(bid){const it=pickItems().find(x=>x[0]===bid);$('tvpmsg').textContent=`Building ${it?it[1]:'it'}… the big ones take a few seconds.`;
+  wantTv=true;setTimeout(()=>openBuild(bid),30);}
+function pickMove(a){const b=[...$('tvplist').querySelectorAll('button')];if(!b.length)return;let i=b.indexOf(document.activeElement);if(i<0)i=0;
+  const cols=Math.max(1,Math.round($('tvplist').clientWidth/(b[0].offsetWidth+12)));
+  i+=a==='up'?-cols:a==='down'?cols:a==='left'?-1:1;b[Math.max(0,Math.min(b.length-1,i))].focus();}
+function tvLayer(d){if(!tvRows.length)return;const j=tvRows[tvI][0];let to=-1;
+  if(d>0){const r=tvRows.find(r=>r[0]>j);if(r)to=r[0];}else{for(let q=tvRows.length-1;q>=0;q--)if(tvRows[q][0]<j){to=tvRows[q][0];break;}}
+  if(to<0)return;let i=tvRows.findIndex(r=>r[0]===to&&!rowsDone.has(r[0]+':'+r[1]));if(i<0)i=tvRows.findIndex(r=>r[0]===to);tvI=i;tvDraw();}
+function padAct(a){
+  $('tvpad').hidden=false;
+  if(!$('tvpick').hidden){
+    if(a==='up'||a==='down'||a==='left'||a==='right')return pickMove(a);
+    if(a==='select'){const f=document.activeElement;if(f&&f.dataset.bid)f.click();return;}
+    if(a==='back'){if(/\/mc\//.test(location.pathname))location.href='../tv-more.html';else if(cur){$('tvpick').hidden=true;$('fl').hidden=false;}}
+    return;}
+  if(!$('tv').hidden){
+    if(a==='select')return tvStep(1,true);
+    if(a==='square'||a==='up'||a==='left')return tvStep(-1,false);
+    if(a==='triangle'||a==='down'||a==='right')return tvStep(1,false);
+    if(a==='l1'||a==='l2')return tvLayer(-1);
+    if(a==='r1'||a==='r2')return tvLayer(1);
+    if(a==='back'){tvClose();if(PADTV)showPick();}
+    return;}
+  if(a==='up'||a==='r1')return setL(L+1);
+  if(a==='down'||a==='l1')return setL(L-1);
+  if(a==='select'||a==='options')return tvOpen();
+  if(a==='back'&&PADTV)return showPick();}
+// The StudioView app looks for window.TvInput and hands it every button (key) and the sticks (axes).
+// Names it sends: a b x y l1 r1 l2 r2 l3 r3 start select up down left right ok back.
+if(!window.TvInput){
+  const NAME={a:'select',ok:'select',b:'back',back:'back',x:'square',y:'triangle',l1:'l1',r1:'r1',l2:'l2',r2:'r2',start:'options',select:'share',up:'up',down:'down',left:'left',right:'right'};
+  const held={};let sdir='';
+  const stick=(x,y)=>{const d=x<-.6?'left':x>.6?'right':y<-.6?'up':y>.6?'down':'';if(d&&d!==sdir)padAct(d);sdir=d;};
+  window.TvInput={key(n,down){n=String(n);if(down){if(!held[n]){held[n]=1;if(NAME[n])padAct(NAME[n]);}}else held[n]=0;},
+    axes(lx,ly){stick(+lx||0,+ly||0);},press(a){padAct(String(a));},raw(){}};
+  // a browser with a controller plugged in or paired (not inside the TV app, which reads the pad itself)
+  const PADMAP={0:'a',1:'b',2:'x',3:'y',4:'l1',5:'r1',6:'l2',7:'r2',8:'select',9:'start',12:'up',13:'down',14:'left',15:'right'};
+  let polling=false;
+  const poll=()=>{const pads=[...(navigator.getGamepads?navigator.getGamepads():[])].filter(Boolean);
+    if(!pads.length){polling=false;return;}
+    const p=pads[0];for(const i in PADMAP){const b=p.buttons[i];window.TvInput.key(PADMAP[i],!!(b&&(b.pressed||b.value>.5)));}
+    stick(p.axes[0]||0,p.axes[1]||0);requestAnimationFrame(poll);};
+  if(!window.StudioViewApp)window.addEventListener('gamepadconnected',()=>{if(!polling){polling=true;requestAnimationFrame(poll);}});
+}
+// TV remote keys and a keyboard in TV build mode (the page's own arrow keys still step layers elsewhere)
+document.addEventListener('keydown',e=>{if(!$('tvpick').hidden){const m={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'select',Escape:'back',Backspace:'back'}[e.key];
+  if(m){e.preventDefault();padAct(m);}}});
+
 (async function boot(){
   await pullRemote();
   lib=store.get(LIBKEY,[]);$('hollow').checked=store.get('tacoma4-hollow',true);
   if(REMOTE)$('libinfo').textContent='Saved on your server, so it shows on every device.';
+  if(PADTV){showPick();return;}            // the TV: no 3D view (it is the slow part), straight to the list
   init3d();
   openBuild(store.get('mc-current','tacoma'));
 })();
